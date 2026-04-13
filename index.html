@@ -1,0 +1,1349 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#6366f1">
+<title>HabitFlow — Personal Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg: #f8f7f4;
+  --surface: #ffffff;
+  --surface2: #f2f0ec;
+  --border: #e8e4dd;
+  --text: #1a1916;
+  --text2: #6b6760;
+  --text3: #9c9892;
+  --accent: #6366f1;
+  --accent-light: #eef2ff;
+  --accent2: #f59e0b;
+  --accent2-light: #fffbeb;
+  --green: #10b981;
+  --green-light: #ecfdf5;
+  --red: #ef4444;
+  --red-light: #fef2f2;
+  --orange: #f97316;
+  --orange-light: #fff7ed;
+  --purple: #8b5cf6;
+  --purple-light: #f5f3ff;
+  --radius: 14px;
+  --radius-sm: 8px;
+  --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 4px 16px rgba(0,0,0,0.04);
+  --shadow-lg: 0 8px 32px rgba(0,0,0,0.12);
+  --font: 'DM Sans', sans-serif;
+  --font-serif: 'Instrument Serif', serif;
+  --nav-h: 64px;
+  --tab-h: 60px;
+}
+[data-theme="dark"] {
+  --bg: #0f0e0d;
+  --surface: #1c1b18;
+  --surface2: #252420;
+  --border: #2e2c28;
+  --text: #f5f3ef;
+  --text2: #a09c94;
+  --text3: #6b6760;
+  --accent-light: #1e1b4b;
+  --accent2-light: #1c1400;
+  --green-light: #022c22;
+  --red-light: #1c0505;
+  --orange-light: #1c0a00;
+  --purple-light: #1a0a2e;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* === NAV === */
+.nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+  height: var(--nav-h);
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 20px;
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+.nav-logo { font-family: var(--font-serif); font-size: 22px; color: var(--accent); }
+.nav-logo span { font-style: italic; }
+.nav-actions { display: flex; gap: 8px; align-items: center; }
+.btn-icon {
+  width: 36px; height: 36px; border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--surface2);
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; font-size: 16px; transition: all 0.2s;
+  color: var(--text);
+}
+.btn-icon:hover { background: var(--accent-light); color: var(--accent); border-color: var(--accent); }
+
+/* === TABS === */
+.tabs {
+  position: fixed; bottom: 0; left: 0; right: 0; z-index: 100;
+  height: var(--tab-h);
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  display: flex;
+}
+.tab {
+  flex: 1; display: flex; flex-direction: column; align-items: center;
+  justify-content: center; gap: 3px; cursor: pointer;
+  transition: all 0.2s; color: var(--text3); font-size: 10px; font-weight: 500;
+  letter-spacing: 0.3px;
+}
+.tab svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.8; }
+.tab.active { color: var(--accent); }
+.tab.active svg { stroke: var(--accent); }
+
+/* === MAIN CONTENT === */
+.main {
+  padding-top: calc(var(--nav-h) + 16px);
+  padding-bottom: calc(var(--tab-h) + 16px);
+  padding-left: 16px; padding-right: 16px;
+  max-width: 800px; margin: 0 auto;
+}
+.page { display: none; }
+.page.active { display: block; }
+
+/* === CARDS === */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+  margin-bottom: 12px;
+  box-shadow: var(--shadow);
+}
+.card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+.card-title { font-size: 14px; font-weight: 600; color: var(--text); display: flex; align-items: center; gap: 6px; }
+.card-title .icon { font-size: 16px; }
+
+/* === BUTTONS === */
+.btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 9px 16px; border-radius: var(--radius-sm);
+  font-size: 13px; font-weight: 500; font-family: var(--font);
+  cursor: pointer; transition: all 0.2s; border: none;
+}
+.btn-primary { background: var(--accent); color: white; }
+.btn-primary:hover { background: #4f46e5; transform: translateY(-1px); }
+.btn-sm { padding: 6px 12px; font-size: 12px; }
+.btn-ghost { background: transparent; color: var(--text2); border: 1px solid var(--border); }
+.btn-ghost:hover { background: var(--surface2); color: var(--text); }
+
+/* === CALENDAR === */
+.cal-nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.cal-month { font-size: 16px; font-weight: 600; }
+.cal-controls { display: flex; gap: 6px; }
+.cal-view-tabs { display: flex; gap: 4px; margin-bottom: 12px; }
+.cal-view-tab {
+  flex: 1; padding: 6px; text-align: center; font-size: 11px; font-weight: 500;
+  border-radius: var(--radius-sm); cursor: pointer; color: var(--text2);
+  border: 1px solid var(--border); transition: all 0.2s;
+}
+.cal-view-tab.active { background: var(--accent); color: white; border-color: var(--accent); }
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+.cal-day-label { text-align: center; font-size: 10px; font-weight: 600; color: var(--text3); padding: 6px 0; letter-spacing: 0.5px; }
+.cal-day {
+  aspect-ratio: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  border-radius: 10px; cursor: pointer; transition: all 0.2s;
+  font-size: 12px; font-weight: 500; position: relative; gap: 1px;
+}
+.cal-day:hover { background: var(--surface2); }
+.cal-day.today { background: var(--accent); color: white; }
+.cal-day.today:hover { background: #4f46e5; }
+.cal-day.other-month { color: var(--text3); }
+.cal-day.has-events::after {
+  content: ''; width: 4px; height: 4px; border-radius: 50%;
+  background: var(--accent2); position: absolute; bottom: 3px;
+}
+.cal-day.today.has-events::after { background: white; }
+.cal-day.selected { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+/* Weekly view */
+.week-grid { display: grid; grid-template-columns: 40px repeat(7, 1fr); gap: 1px; font-size: 11px; }
+.week-time { color: var(--text3); padding: 4px 4px 4px 0; text-align: right; }
+.week-cell { border: 1px solid var(--border); min-height: 32px; border-radius: 4px; cursor: pointer; position: relative; transition: background 0.2s; }
+.week-cell:hover { background: var(--accent-light); }
+.week-event { background: var(--accent); color: white; border-radius: 4px; padding: 2px 4px; font-size: 9px; margin: 1px; overflow: hidden; cursor: pointer; }
+
+/* Daily view */
+.day-slot { display: flex; gap: 8px; min-height: 40px; padding: 4px 0; border-bottom: 1px solid var(--border); }
+.day-slot-time { width: 44px; font-size: 11px; color: var(--text3); padding-top: 2px; flex-shrink: 0; }
+.day-slot-events { flex: 1; display: flex; gap: 4px; flex-wrap: wrap; align-content: flex-start; }
+
+/* === HABIT TRACKER === */
+.habit-item {
+  display: flex; align-items: center; gap: 10px; padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+  transition: all 0.2s;
+}
+.habit-item:last-child { border-bottom: none; }
+.habit-check {
+  width: 28px; height: 28px; border-radius: 50%;
+  border: 2px solid var(--border); display: flex; align-items: center;
+  justify-content: center; cursor: pointer; transition: all 0.3s;
+  flex-shrink: 0; font-size: 14px; background: transparent;
+}
+.habit-check.done { background: var(--green); border-color: var(--green); color: white; }
+.habit-info { flex: 1; min-width: 0; }
+.habit-name { font-size: 13px; font-weight: 500; }
+.habit-meta { display: flex; align-items: center; gap: 8px; margin-top: 2px; }
+.habit-streak { font-size: 11px; color: var(--orange); font-weight: 600; display: flex; align-items: center; gap: 2px; }
+.habit-cat { font-size: 10px; padding: 2px 6px; border-radius: 4px; font-weight: 500; }
+.cat-fisik { background: var(--orange-light); color: var(--orange); }
+.cat-mental { background: var(--purple-light); color: var(--purple); }
+.cat-produktif { background: var(--accent-light); color: var(--accent); }
+.cat-sosial { background: var(--green-light); color: var(--green); }
+.habit-progress { margin-top: 4px; }
+.progress-bar { height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; }
+.progress-fill { height: 100%; border-radius: 2px; transition: width 0.5s ease; }
+
+/* === TODO === */
+.todo-item {
+  display: flex; align-items: flex-start; gap: 10px; padding: 10px 0;
+  border-bottom: 1px solid var(--border); transition: all 0.2s;
+}
+.todo-item:last-child { border-bottom: none; }
+.todo-check {
+  width: 18px; height: 18px; border-radius: 4px;
+  border: 2px solid var(--border); flex-shrink: 0; cursor: pointer;
+  transition: all 0.2s; margin-top: 2px; display: flex; align-items: center; justify-content: center;
+}
+.todo-check.done { background: var(--accent); border-color: var(--accent); color: white; font-size: 10px; }
+.todo-info { flex: 1; min-width: 0; }
+.todo-title { font-size: 13px; font-weight: 500; transition: all 0.2s; }
+.todo-item.completed .todo-title { text-decoration: line-through; color: var(--text3); }
+.todo-meta { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 3px; }
+.prio-badge { font-size: 10px; padding: 1px 6px; border-radius: 4px; font-weight: 600; }
+.prio-high { background: var(--red-light); color: var(--red); }
+.prio-medium { background: var(--orange-light); color: var(--orange); }
+.prio-low { background: var(--green-light); color: var(--green); }
+.todo-deadline { font-size: 10px; color: var(--text3); display: flex; align-items: center; gap: 2px; }
+.section-label { font-size: 11px; font-weight: 700; color: var(--text3); letter-spacing: 0.8px; text-transform: uppercase; margin: 14px 0 8px; }
+
+/* === MODALS === */
+.modal-overlay {
+  position: fixed; inset: 0; z-index: 200;
+  background: rgba(0,0,0,0.5);
+  display: none; align-items: flex-end; justify-content: center;
+  -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
+}
+.modal-overlay.active { display: flex; }
+@media (min-width: 600px) {
+  .modal-overlay { align-items: center; }
+  .modal { border-radius: var(--radius) !important; max-width: 480px; }
+}
+.modal {
+  background: var(--surface);
+  border-radius: var(--radius) var(--radius) 0 0;
+  padding: 20px;
+  width: 100%; max-height: 90vh; overflow-y: auto;
+  animation: slideUp 0.3s cubic-bezier(0.34,1.2,0.64,1);
+}
+@keyframes slideUp { from { transform: translateY(100%); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+.modal-handle { width: 40px; height: 4px; background: var(--border); border-radius: 2px; margin: 0 auto 16px; }
+.modal-title { font-size: 16px; font-weight: 600; margin-bottom: 16px; }
+.form-group { margin-bottom: 12px; }
+.form-label { font-size: 12px; font-weight: 600; color: var(--text2); margin-bottom: 4px; display: block; letter-spacing: 0.3px; }
+.form-input {
+  width: 100%; padding: 10px 12px; border-radius: var(--radius-sm);
+  border: 1px solid var(--border); background: var(--surface2);
+  font-size: 14px; font-family: var(--font); color: var(--text);
+  outline: none; transition: border 0.2s;
+}
+.form-input:focus { border-color: var(--accent); }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.form-select { appearance: none; -webkit-appearance: none; }
+.modal-actions { display: flex; gap: 8px; margin-top: 16px; }
+.modal-actions .btn { flex: 1; justify-content: center; }
+
+/* === DASHBOARD === */
+.stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+.stat-card {
+  background: var(--surface2); border-radius: var(--radius-sm);
+  padding: 12px; text-align: center;
+}
+.stat-num { font-size: 24px; font-weight: 600; color: var(--accent); }
+.stat-label { font-size: 11px; color: var(--text2); margin-top: 2px; }
+.chart-wrap { position: relative; height: 180px; margin: 8px 0; }
+
+/* Heatmap */
+.heatmap { display: grid; grid-template-columns: repeat(26, 1fr); gap: 2px; }
+.hm-cell { aspect-ratio: 1; border-radius: 2px; background: var(--border); transition: all 0.2s; cursor: pointer; }
+.hm-cell:hover { transform: scale(1.3); }
+.hm-1 { background: #c7d2fe; }
+.hm-2 { background: #818cf8; }
+.hm-3 { background: #6366f1; }
+.hm-4 { background: #4338ca; }
+[data-theme="dark"] .hm-1 { background: #1e1b4b; }
+[data-theme="dark"] .hm-2 { background: #3730a3; }
+[data-theme="dark"] .hm-3 { background: #4f46e5; }
+[data-theme="dark"] .hm-4 { background: #6366f1; }
+
+/* === TIMER === */
+.timer-display {
+  font-size: 36px; font-weight: 300; text-align: center;
+  color: var(--accent); font-variant-numeric: tabular-nums;
+  padding: 20px 0;
+}
+.timer-controls { display: flex; gap: 8px; justify-content: center; }
+
+/* === NOTIFICATIONS TOAST === */
+.toast-container { position: fixed; top: calc(var(--nav-h) + 8px); right: 12px; z-index: 300; display: flex; flex-direction: column; gap: 6px; }
+.toast {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); padding: 10px 14px;
+  box-shadow: var(--shadow-lg); font-size: 13px; max-width: 280px;
+  display: flex; gap: 8px; align-items: flex-start;
+  animation: fadeInRight 0.3s ease;
+}
+@keyframes fadeInRight { from { transform: translateX(20px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+.toast.removing { animation: fadeOutRight 0.3s ease forwards; }
+@keyframes fadeOutRight { to { transform: translateX(20px); opacity: 0; } }
+
+/* === FILTER TABS === */
+.filter-tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; margin-bottom: 12px; }
+.filter-tabs::-webkit-scrollbar { display: none; }
+.filter-tab {
+  flex-shrink: 0; padding: 5px 12px; border-radius: 20px;
+  font-size: 12px; font-weight: 500; cursor: pointer;
+  border: 1px solid var(--border); color: var(--text2); transition: all 0.2s;
+}
+.filter-tab.active { background: var(--accent); color: white; border-color: var(--accent); }
+
+/* === BADGE === */
+.badge {
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 18px; background: var(--surface2); border-radius: 50%;
+  width: 40px; height: 40px; transition: all 0.3s; border: 1px solid var(--border);
+}
+.badge.earned { background: var(--accent-light); border-color: var(--accent); }
+.badges-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.badge-item { text-align: center; }
+.badge-label { font-size: 9px; color: var(--text3); margin-top: 3px; display: block; }
+
+/* === SUMMARY CHIP === */
+.summary-chips { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.chip { padding: 6px 12px; border-radius: 20px; font-size: 12px; font-weight: 500; background: var(--surface2); border: 1px solid var(--border); }
+
+/* === EMPTY STATE === */
+.empty { text-align: center; padding: 32px 16px; color: var(--text3); }
+.empty-icon { font-size: 32px; margin-bottom: 8px; }
+.empty p { font-size: 13px; }
+
+/* === SCROLLBAR === */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+/* === RESPONSIVE === */
+@media (max-width: 400px) {
+  .stats-grid { grid-template-columns: 1fr 1fr; }
+  .cal-day { font-size: 11px; }
+  .form-row { grid-template-columns: 1fr; }
+}
+@media (min-width: 768px) {
+  .main { padding-left: 24px; padding-right: 24px; }
+  .stats-grid { grid-template-columns: repeat(4, 1fr); }
+}
+
+/* Fade in animation for items */
+.fade-in { animation: fadeIn 0.3s ease; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+</style>
+</head>
+<body>
+
+<!-- Toast container -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- Navigation -->
+<nav class="nav">
+  <div class="nav-logo">Habit<span>Flow</span></div>
+  <div class="nav-actions">
+    <button class="btn-icon" id="themeBtn" title="Toggle theme">🌙</button>
+    <button class="btn-icon" id="notifBtn" title="Enable notifications">🔔</button>
+  </div>
+</nav>
+
+<!-- Main Pages -->
+<main class="main">
+
+  <!-- PAGE: CALENDAR -->
+  <div class="page active" id="page-calendar">
+    <div class="card">
+      <div class="cal-nav">
+        <button class="btn-icon" id="calPrev">‹</button>
+        <span class="cal-month" id="calMonthLabel"></span>
+        <button class="btn-icon" id="calNext">›</button>
+      </div>
+      <div class="cal-view-tabs">
+        <div class="cal-view-tab active" data-view="month">Bulan</div>
+        <div class="cal-view-tab" data-view="week">Minggu</div>
+        <div class="cal-view-tab" data-view="day">Hari</div>
+      </div>
+      <div id="calBody"></div>
+    </div>
+
+    <div class="card" id="scheduleListCard">
+      <div class="card-header">
+        <span class="card-title"><span class="icon">📅</span> Jadwal <span id="selectedDateLabel"></span></span>
+        <button class="btn btn-primary btn-sm" id="addScheduleBtn">+ Tambah</button>
+      </div>
+      <div id="scheduleList"></div>
+    </div>
+  </div>
+
+  <!-- PAGE: HABITS -->
+  <div class="page" id="page-habits">
+    <div class="summary-chips" id="habitSummary"></div>
+    <div class="filter-tabs" id="habitFilter">
+      <div class="filter-tab active" data-cat="all">Semua</div>
+      <div class="filter-tab" data-cat="fisik">💪 Fisik</div>
+      <div class="filter-tab" data-cat="mental">🧘 Mental</div>
+      <div class="filter-tab" data-cat="produktif">⚡ Produktif</div>
+      <div class="filter-tab" data-cat="sosial">👥 Sosial</div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="icon">🔥</span> Habit Hari Ini</span>
+        <button class="btn btn-primary btn-sm" id="addHabitBtn">+ Habit</button>
+      </div>
+      <div id="habitList"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="icon">📊</span> Progress Minggu Ini</span>
+      </div>
+      <div class="chart-wrap"><canvas id="habitWeekChart"></canvas></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="icon">🏆</span> Badge Pencapaian</span>
+      </div>
+      <div class="badges-grid" id="badgesGrid"></div>
+    </div>
+  </div>
+
+  <!-- PAGE: TODOS -->
+  <div class="page" id="page-todos">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="icon">⚡</span> Priority Tasks</span>
+        <button class="btn btn-primary btn-sm" id="addTodoBtn">+ Tugas</button>
+      </div>
+      <div class="progress-bar" style="margin-bottom:12px;">
+        <div class="progress-fill" id="todoProgress" style="background:var(--accent);width:0%"></div>
+      </div>
+      <div id="priorityList"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="icon">📝</span> Other Tasks</span>
+      </div>
+      <div id="otherList"></div>
+    </div>
+
+    <div class="filter-tabs" id="todoFilter" style="margin-top:4px;">
+      <div class="filter-tab active" data-prio="all">Semua</div>
+      <div class="filter-tab" data-prio="high">🔴 High</div>
+      <div class="filter-tab" data-prio="medium">🟡 Medium</div>
+      <div class="filter-tab" data-prio="low">🟢 Low</div>
+      <div class="filter-tab" data-prio="done">✅ Selesai</div>
+    </div>
+  </div>
+
+  <!-- PAGE: DASHBOARD -->
+  <div class="page" id="page-dashboard">
+    <div class="stats-grid" id="statsGrid"></div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="icon">📈</span> Habit 7 Hari</span>
+      </div>
+      <div class="chart-wrap"><canvas id="dashHabitChart"></canvas></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="icon">🗓️</span> Aktivitas 6 Bulan</span>
+      </div>
+      <div class="heatmap" id="heatmapGrid"></div>
+      <div style="display:flex;gap:6px;align-items:center;margin-top:8px;font-size:11px;color:var(--text3);">
+        <span>Sedikit</span>
+        <div style="display:flex;gap:2px;">
+          <div style="width:10px;height:10px;border-radius:2px;background:var(--border)"></div>
+          <div class="hm-1" style="width:10px;height:10px;border-radius:2px;"></div>
+          <div class="hm-2" style="width:10px;height:10px;border-radius:2px;"></div>
+          <div class="hm-3" style="width:10px;height:10px;border-radius:2px;"></div>
+          <div class="hm-4" style="width:10px;height:10px;border-radius:2px;"></div>
+        </div>
+        <span>Banyak</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><span class="icon">✅</span> Ringkasan Tugas</span>
+      </div>
+      <div class="chart-wrap" style="height:140px;"><canvas id="dashTodoChart"></canvas></div>
+    </div>
+  </div>
+
+</main>
+
+<!-- Bottom Tabs -->
+<nav class="tabs">
+  <div class="tab active" data-page="calendar">
+    <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+    Kalender
+  </div>
+  <div class="tab" data-page="habits">
+    <svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+    Habits
+  </div>
+  <div class="tab" data-page="todos">
+    <svg viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><polyline points="3 6 4 7 6 5"/><polyline points="3 12 4 13 6 11"/><polyline points="3 18 4 19 6 17"/></svg>
+    To-Do
+  </div>
+  <div class="tab" data-page="dashboard">
+    <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+    Dashboard
+  </div>
+</nav>
+
+<!-- MODAL: ADD SCHEDULE -->
+<div class="modal-overlay" id="scheduleModal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="scheduleModalTitle">Tambah Jadwal</div>
+    <div class="form-group">
+      <label class="form-label">Nama Kegiatan</label>
+      <input class="form-input" id="sName" placeholder="e.g. Meeting dengan tim...">
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Waktu Mulai</label>
+        <input class="form-input" type="time" id="sStart" value="09:00">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Waktu Selesai</label>
+        <input class="form-input" type="time" id="sEnd" value="10:00">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Kategori</label>
+        <select class="form-input form-select" id="sCategory">
+          <option value="kerja">💼 Kerja</option>
+          <option value="olahraga">🏃 Olahraga</option>
+          <option value="belajar">📚 Belajar</option>
+          <option value="pribadi">🏠 Pribadi</option>
+          <option value="kesehatan">❤️ Kesehatan</option>
+          <option value="sosial">👥 Sosial</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Progress (%)</label>
+        <input class="form-input" type="number" id="sProgress" min="0" max="100" value="0">
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Catatan</label>
+      <textarea class="form-input" id="sNote" rows="2" placeholder="Catatan tambahan..."></textarea>
+    </div>
+    <div class="form-group">
+      <label class="form-label">⏰ Reminder (menit sebelum)</label>
+      <select class="form-input form-select" id="sReminder">
+        <option value="0">Tidak ada</option>
+        <option value="5">5 menit</option>
+        <option value="10">10 menit</option>
+        <option value="15">15 menit</option>
+        <option value="30">30 menit</option>
+        <option value="60">1 jam</option>
+      </select>
+    </div>
+    <!-- Timer section -->
+    <div class="form-group">
+      <label class="form-label">⏱️ Timer</label>
+      <div class="timer-display" id="timerDisplay">00:00:00</div>
+      <div class="timer-controls">
+        <button class="btn btn-primary btn-sm" id="timerStart">▶ Start</button>
+        <button class="btn btn-ghost btn-sm" id="timerPause">⏸ Pause</button>
+        <button class="btn btn-ghost btn-sm" id="timerReset">↺ Reset</button>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" id="scheduleCancel">Batal</button>
+      <button class="btn btn-primary" id="scheduleSave">Simpan</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: ADD HABIT -->
+<div class="modal-overlay" id="habitModal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">Tambah Habit</div>
+    <div class="form-group">
+      <label class="form-label">Nama Habit</label>
+      <input class="form-input" id="hName" placeholder="e.g. Meditasi 10 menit...">
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Kategori</label>
+        <select class="form-input form-select" id="hCategory">
+          <option value="fisik">💪 Fisik</option>
+          <option value="mental">🧘 Mental</option>
+          <option value="produktif">⚡ Produktif</option>
+          <option value="sosial">👥 Sosial</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Target / Minggu</label>
+        <input class="form-input" type="number" id="hTarget" min="1" max="7" value="7">
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Ikon</label>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;" id="habitIconPicker">
+        <span style="cursor:pointer;font-size:22px;" data-icon="🏃">🏃</span>
+        <span style="cursor:pointer;font-size:22px;" data-icon="🧘">🧘</span>
+        <span style="cursor:pointer;font-size:22px;" data-icon="📚">📚</span>
+        <span style="cursor:pointer;font-size:22px;" data-icon="💪">💪</span>
+        <span style="cursor:pointer;font-size:22px;" data-icon="🥗">🥗</span>
+        <span style="cursor:pointer;font-size:22px;" data-icon="💧">💧</span>
+        <span style="cursor:pointer;font-size:22px;" data-icon="😴">😴</span>
+        <span style="cursor:pointer;font-size:22px;" data-icon="✍️">✍️</span>
+        <span style="cursor:pointer;font-size:22px;" data-icon="🎸">🎸</span>
+        <span style="cursor:pointer;font-size:22px;" data-icon="💻">💻</span>
+      </div>
+      <input type="hidden" id="hIcon" value="🏃">
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" id="habitCancel">Batal</button>
+      <button class="btn btn-primary" id="habitSave">Simpan</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: ADD TODO -->
+<div class="modal-overlay" id="todoModal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">Tambah Tugas</div>
+    <div class="form-group">
+      <label class="form-label">Nama Tugas</label>
+      <input class="form-input" id="tName" placeholder="e.g. Buat laporan mingguan...">
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Prioritas</label>
+        <select class="form-input form-select" id="tPriority">
+          <option value="high">🔴 High</option>
+          <option value="medium" selected>🟡 Medium</option>
+          <option value="low">🟢 Low</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Deadline</label>
+        <input class="form-input" type="date" id="tDeadline">
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Tipe</label>
+      <select class="form-input form-select" id="tType">
+        <option value="priority">⚡ Priority Task</option>
+        <option value="other">📝 Other Task</option>
+      </select>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" id="todoCancel">Batal</button>
+      <button class="btn btn-primary" id="todoSave">Simpan</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════
+//  STATE & STORAGE
+// ═══════════════════════════════
+const STORE = {
+  get(k) { try { return JSON.parse(localStorage.getItem('hf_'+k)) || null; } catch { return null; } },
+  set(k,v) { localStorage.setItem('hf_'+k, JSON.stringify(v)); },
+};
+
+let state = {
+  schedules: STORE.get('schedules') || {},
+  habits: STORE.get('habits') || [],
+  todos: STORE.get('todos') || [],
+  habitLog: STORE.get('habitLog') || {},
+  theme: STORE.get('theme') || 'light',
+  selectedDate: new Date().toISOString().split('T')[0],
+  calView: 'month',
+  calDate: new Date(),
+  habitFilter: 'all',
+  todoFilter: 'all',
+};
+
+function save(k) { STORE.set(k, state[k]); }
+
+// ═══════════════════════════════
+//  THEME
+// ═══════════════════════════════
+function applyTheme(t) {
+  document.documentElement.setAttribute('data-theme', t);
+  document.getElementById('themeBtn').textContent = t === 'dark' ? '☀️' : '🌙';
+}
+applyTheme(state.theme);
+document.getElementById('themeBtn').onclick = () => {
+  state.theme = state.theme === 'dark' ? 'light' : 'dark';
+  save('theme'); applyTheme(state.theme);
+};
+
+// ═══════════════════════════════
+//  NAVIGATION
+// ═══════════════════════════════
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.onclick = () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById('page-' + tab.dataset.page).classList.add('active');
+    if (tab.dataset.page === 'dashboard') renderDashboard();
+    if (tab.dataset.page === 'habits') renderHabits();
+    if (tab.dataset.page === 'todos') renderTodos();
+  };
+});
+
+// ═══════════════════════════════
+//  TOAST
+// ═══════════════════════════════
+function toast(msg, icon = 'ℹ️') {
+  const el = document.createElement('div');
+  el.className = 'toast fade-in';
+  el.innerHTML = `<span>${icon}</span><span>${msg}</span>`;
+  document.getElementById('toastContainer').appendChild(el);
+  setTimeout(() => { el.classList.add('removing'); setTimeout(() => el.remove(), 300); }, 3000);
+}
+
+// ═══════════════════════════════
+//  NOTIFICATIONS
+// ═══════════════════════════════
+document.getElementById('notifBtn').onclick = () => {
+  if ('Notification' in window) {
+    Notification.requestPermission().then(p => {
+      toast(p === 'granted' ? 'Notifikasi aktif!' : 'Notifikasi diblokir', p === 'granted' ? '🔔' : '🔕');
+    });
+  }
+};
+function sendNotif(title, body) {
+  if (Notification.permission === 'granted') new Notification(title, { body, icon: '📅' });
+}
+function scheduleReminder(name, time, minBefore) {
+  if (!minBefore || minBefore === '0') return;
+  const [h, m] = time.split(':').map(Number);
+  const now = new Date();
+  const target = new Date(now.getFullYear(), now.getMonth(), now.getDate(), h, m - parseInt(minBefore));
+  const diff = target - now;
+  if (diff > 0) setTimeout(() => sendNotif('⏰ Pengingat', `${name} dalam ${minBefore} menit`), diff);
+}
+
+// ═══════════════════════════════
+//  CALENDAR
+// ═══════════════════════════════
+const calMonthLabel = document.getElementById('calMonthLabel');
+const calBody = document.getElementById('calBody');
+const MONTHS = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+const DAYS = ['MIN','SEN','SEL','RAB','KAM','JUM','SAB'];
+
+function getDayKey(date) { return date instanceof Date ? date.toISOString().split('T')[0] : date; }
+
+function renderCalendar() {
+  const view = state.calView;
+  const d = state.calDate;
+  if (view === 'month') renderMonthView(d);
+  else if (view === 'week') renderWeekView(d);
+  else renderDayView(d);
+  document.getElementById('selectedDateLabel').textContent = formatDate(state.selectedDate);
+  renderScheduleList();
+}
+
+function formatDate(s) {
+  const d = new Date(s + 'T00:00:00');
+  return d.getDate() + ' ' + MONTHS[d.getMonth()];
+}
+
+function renderMonthView(d) {
+  calMonthLabel.textContent = MONTHS[d.getMonth()] + ' ' + d.getFullYear();
+  const first = new Date(d.getFullYear(), d.getMonth(), 1);
+  const last = new Date(d.getFullYear(), d.getMonth()+1, 0);
+  const today = getDayKey(new Date());
+  let html = '<div class="cal-grid">';
+  DAYS.forEach(day => html += `<div class="cal-day-label">${day}</div>`);
+  for (let i = 0; i < first.getDay(); i++) {
+    const pd = new Date(d.getFullYear(), d.getMonth(), -first.getDay() + i + 1);
+    html += `<div class="cal-day other-month">${pd.getDate()}</div>`;
+  }
+  for (let i = 1; i <= last.getDate(); i++) {
+    const key = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(i).padStart(2,'0')}`;
+    const hasEv = state.schedules[key]?.length > 0;
+    const classes = ['cal-day', key===today?'today':'', hasEv?'has-events':'', key===state.selectedDate?'selected':''].filter(Boolean).join(' ');
+    html += `<div class="${classes}" data-key="${key}">${i}</div>`;
+  }
+  html += '</div>';
+  calBody.innerHTML = html;
+  calBody.querySelectorAll('.cal-day[data-key]').forEach(el => {
+    el.onclick = () => {
+      state.selectedDate = el.dataset.key;
+      renderCalendar();
+    };
+  });
+}
+
+function renderWeekView(d) {
+  const startOfWeek = new Date(d);
+  startOfWeek.setDate(d.getDate() - d.getDay());
+  const days = Array.from({length:7}, (_,i) => { const dd = new Date(startOfWeek); dd.setDate(startOfWeek.getDate()+i); return dd; });
+  calMonthLabel.textContent = MONTHS[d.getMonth()] + ' ' + d.getFullYear();
+  let html = '<div class="week-grid">';
+  html += '<div></div>';
+  days.forEach(dd => html += `<div style="text-align:center;font-size:11px;padding:4px 0;font-weight:500;color:var(--text2);">${DAYS[dd.getDay()]}<br><span style="font-size:14px;font-weight:600;color:${getDayKey(dd)===getDayKey(new Date())?'var(--accent)':'var(--text)'}">${dd.getDate()}</span></div>`);
+  const hours = [7,8,9,10,11,12,13,14,15,16,17,18,19,20];
+  hours.forEach(h => {
+    html += `<div class="week-time">${h}:00</div>`;
+    days.forEach(dd => {
+      const key = getDayKey(dd);
+      const evs = (state.schedules[key]||[]).filter(s => parseInt(s.start) === h);
+      let content = evs.map(e => `<div class="week-event" title="${e.name}">${e.name.substring(0,10)}</div>`).join('');
+      html += `<div class="week-cell" data-key="${key}">${content}</div>`;
+    });
+  });
+  html += '</div>';
+  calBody.innerHTML = html;
+  calBody.querySelectorAll('.week-cell').forEach(el => {
+    el.onclick = () => { state.selectedDate = el.dataset.key; renderCalendar(); };
+  });
+}
+
+function renderDayView(d) {
+  const key = state.selectedDate;
+  const dateD = new Date(key + 'T00:00:00');
+  calMonthLabel.textContent = dateD.getDate() + ' ' + MONTHS[dateD.getMonth()];
+  const events = state.schedules[key] || [];
+  const hours = Array.from({length:18}, (_,i) => i+6);
+  let html = '';
+  hours.forEach(h => {
+    const hStr = String(h).padStart(2,'0') + ':00';
+    const evs = events.filter(e => e.start && parseInt(e.start.split(':')[0]) === h);
+    let evHTML = evs.map(e => `<div class="week-event" style="background:${getCatColor(e.category)}">${e.name} ${e.start}–${e.end}</div>`).join('');
+    html += `<div class="day-slot"><div class="day-slot-time">${hStr}</div><div class="day-slot-events">${evHTML || '<div style="flex:1;border-radius:4px;cursor:pointer;" onclick="openScheduleModal()"></div>'}</div></div>`;
+  });
+  calBody.innerHTML = html || '<div class="empty"><div class="empty-icon">📅</div><p>Tidak ada kegiatan</p></div>';
+}
+
+function getCatColor(cat) {
+  const map = {kerja:'#6366f1',olahraga:'#10b981',belajar:'#f59e0b',pribadi:'#8b5cf6',kesehatan:'#ef4444',sosial:'#f97316'};
+  return map[cat] || '#6366f1';
+}
+
+document.getElementById('calPrev').onclick = () => {
+  if (state.calView === 'month') state.calDate.setMonth(state.calDate.getMonth()-1);
+  else { state.calDate.setDate(state.calDate.getDate() - (state.calView==='week'?7:1)); }
+  state.calDate = new Date(state.calDate);
+  renderCalendar();
+};
+document.getElementById('calNext').onclick = () => {
+  if (state.calView === 'month') state.calDate.setMonth(state.calDate.getMonth()+1);
+  else { state.calDate.setDate(state.calDate.getDate() + (state.calView==='week'?7:1)); }
+  state.calDate = new Date(state.calDate);
+  renderCalendar();
+};
+document.querySelectorAll('.cal-view-tab').forEach(tab => {
+  tab.onclick = () => {
+    document.querySelectorAll('.cal-view-tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    state.calView = tab.dataset.view;
+    renderCalendar();
+  };
+});
+
+// ═══════════════════════════════
+//  SCHEDULE
+// ═══════════════════════════════
+function renderScheduleList() {
+  const key = state.selectedDate;
+  const evs = state.schedules[key] || [];
+  const list = document.getElementById('scheduleList');
+  document.getElementById('selectedDateLabel').textContent = formatDate(key);
+  if (!evs.length) {
+    list.innerHTML = '<div class="empty"><div class="empty-icon">📭</div><p>Belum ada jadwal. Klik + Tambah</p></div>';
+    return;
+  }
+  list.innerHTML = evs.map((e, i) => `
+    <div class="habit-item fade-in">
+      <div style="width:10px;height:36px;border-radius:3px;background:${getCatColor(e.category)};flex-shrink:0;"></div>
+      <div class="habit-info">
+        <div class="habit-name">${e.icon||'📅'} ${e.name}</div>
+        <div class="habit-meta">
+          <span style="font-size:11px;color:var(--text2);">⏰ ${e.start} – ${e.end}</span>
+          ${e.note ? `<span style="font-size:11px;color:var(--text3);">${e.note.substring(0,30)}</span>` : ''}
+        </div>
+        ${e.progress > 0 ? `<div class="progress-bar" style="margin-top:4px;"><div class="progress-fill" style="background:${getCatColor(e.category)};width:${e.progress}%"></div></div>` : ''}
+      </div>
+      <button onclick="deleteSchedule('${key}',${i})" class="btn-icon" style="width:28px;height:28px;font-size:12px;">✕</button>
+    </div>
+  `).join('');
+}
+
+function deleteSchedule(key, idx) {
+  state.schedules[key].splice(idx, 1);
+  save('schedules'); renderScheduleList(); renderCalendar();
+  toast('Jadwal dihapus', '🗑️');
+}
+
+// Schedule Modal
+let editingSchedule = null;
+document.getElementById('addScheduleBtn').onclick = openScheduleModal;
+function openScheduleModal(ev) {
+  const m = document.getElementById('scheduleModal');
+  if (ev) { document.getElementById('sName').value=ev.name; document.getElementById('sStart').value=ev.start; document.getElementById('sEnd').value=ev.end; }
+  else { document.getElementById('sName').value=''; document.getElementById('sStart').value='09:00'; document.getElementById('sEnd').value='10:00'; document.getElementById('sNote').value=''; document.getElementById('sProgress').value=0; }
+  m.classList.add('active');
+  document.getElementById('sName').focus();
+}
+document.getElementById('scheduleCancel').onclick = () => document.getElementById('scheduleModal').classList.remove('active');
+document.getElementById('scheduleModal').onclick = (e) => { if (e.target.id==='scheduleModal') document.getElementById('scheduleModal').classList.remove('active'); };
+document.getElementById('scheduleSave').onclick = () => {
+  const name = document.getElementById('sName').value.trim();
+  if (!name) { toast('Nama kegiatan harus diisi!', '⚠️'); return; }
+  const ev = {
+    name, start: document.getElementById('sStart').value,
+    end: document.getElementById('sEnd').value,
+    category: document.getElementById('sCategory').value,
+    progress: parseInt(document.getElementById('sProgress').value)||0,
+    note: document.getElementById('sNote').value,
+    reminder: document.getElementById('sReminder').value,
+  };
+  const catIcons = {kerja:'💼',olahraga:'🏃',belajar:'📚',pribadi:'🏠',kesehatan:'❤️',sosial:'👥'};
+  ev.icon = catIcons[ev.category] || '📅';
+  if (!state.schedules[state.selectedDate]) state.schedules[state.selectedDate] = [];
+  state.schedules[state.selectedDate].push(ev);
+  save('schedules');
+  scheduleReminder(ev.name, ev.start, ev.reminder);
+  document.getElementById('scheduleModal').classList.remove('active');
+  renderCalendar(); renderScheduleList();
+  toast('Jadwal disimpan!', '✅');
+};
+
+// ═══════════════════════════════
+//  TIMER
+// ═══════════════════════════════
+let timerInterval = null, timerSeconds = 0, timerRunning = false;
+function updateTimerDisplay() {
+  const h = Math.floor(timerSeconds/3600), m = Math.floor((timerSeconds%3600)/60), s = timerSeconds%60;
+  document.getElementById('timerDisplay').textContent = `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+}
+document.getElementById('timerStart').onclick = () => {
+  if (timerRunning) return;
+  timerRunning = true;
+  timerInterval = setInterval(() => { timerSeconds++; updateTimerDisplay(); }, 1000);
+};
+document.getElementById('timerPause').onclick = () => { timerRunning = false; clearInterval(timerInterval); };
+document.getElementById('timerReset').onclick = () => { timerRunning = false; clearInterval(timerInterval); timerSeconds = 0; updateTimerDisplay(); };
+
+// ═══════════════════════════════
+//  HABITS
+// ═══════════════════════════════
+let habitWeekChartInst = null;
+function getTodayKey() { return new Date().toISOString().split('T')[0]; }
+
+function isHabitDoneToday(id) {
+  return (state.habitLog[getTodayKey()] || []).includes(id);
+}
+
+function getStreak(habitId) {
+  let streak = 0;
+  const today = new Date();
+  for (let i = 0; i < 365; i++) {
+    const d = new Date(today); d.setDate(today.getDate()-i);
+    const key = d.toISOString().split('T')[0];
+    if ((state.habitLog[key]||[]).includes(habitId)) streak++;
+    else if (i > 0) break;
+  }
+  return streak;
+}
+
+function renderHabits() {
+  const filter = state.habitFilter;
+  let habits = filter === 'all' ? state.habits : state.habits.filter(h => h.category === filter);
+  const list = document.getElementById('habitList');
+  const today = getTodayKey();
+  const done = habits.filter(h => isHabitDoneToday(h.id)).length;
+
+  // Summary chips
+  document.getElementById('habitSummary').innerHTML = `
+    <div class="chip">🎯 ${done}/${habits.length} selesai hari ini</div>
+    <div class="chip">🔥 Streak terbaik: ${getBestStreak()}</div>
+    <div class="chip">📅 ${MONTHS[new Date().getMonth()]}</div>
+  `;
+
+  if (!habits.length) {
+    list.innerHTML = '<div class="empty"><div class="empty-icon">✨</div><p>Tambahkan habit pertamamu!</p></div>';
+  } else {
+    list.innerHTML = habits.map(h => {
+      const isDone = isHabitDoneToday(h.id);
+      const streak = getStreak(h.id);
+      const weekDone = getWeekDone(h.id);
+      const pct = Math.round((weekDone/h.target)*100);
+      return `<div class="habit-item fade-in" id="habit-${h.id}">
+        <div class="habit-check ${isDone?'done':''}" onclick="toggleHabit('${h.id}')">${isDone?'✓':''}</div>
+        <div class="habit-info">
+          <div class="habit-name">${h.icon} ${h.name}</div>
+          <div class="habit-meta">
+            ${streak>0?`<span class="habit-streak">🔥 ${streak} hari</span>`:''}
+            <span class="habit-cat cat-${h.category}">${h.category}</span>
+            <span style="font-size:11px;color:var(--text3);">${weekDone}/${h.target}/minggu</span>
+          </div>
+          <div class="habit-progress">
+            <div class="progress-bar"><div class="progress-fill" style="background:${pct>=100?'var(--green)':'var(--accent)'};width:${Math.min(pct,100)}%"></div></div>
+          </div>
+        </div>
+        <button onclick="deleteHabit('${h.id}')" class="btn-icon" style="width:28px;height:28px;font-size:12px;">✕</button>
+      </div>`;
+    }).join('');
+  }
+
+  renderHabitWeekChart();
+  renderBadges();
+}
+
+function getWeekDone(habitId) {
+  let count = 0;
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(); d.setDate(d.getDate()-i);
+    const key = d.toISOString().split('T')[0];
+    if ((state.habitLog[key]||[]).includes(habitId)) count++;
+  }
+  return count;
+}
+
+function getBestStreak() {
+  if (!state.habits.length) return 0;
+  return Math.max(...state.habits.map(h => getStreak(h.id)));
+}
+
+function toggleHabit(id) {
+  const today = getTodayKey();
+  if (!state.habitLog[today]) state.habitLog[today] = [];
+  const idx = state.habitLog[today].indexOf(id);
+  if (idx > -1) state.habitLog[today].splice(idx,1);
+  else { state.habitLog[today].push(id); toast('Habit selesai! 🎉','✅'); }
+  save('habitLog');
+  renderHabits();
+  checkBadges();
+}
+
+function deleteHabit(id) {
+  state.habits = state.habits.filter(h => h.id !== id);
+  save('habits'); renderHabits(); toast('Habit dihapus','🗑️');
+}
+
+// Habit filter
+document.getElementById('habitFilter').querySelectorAll('.filter-tab').forEach(tab => {
+  tab.onclick = () => {
+    document.getElementById('habitFilter').querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    state.habitFilter = tab.dataset.cat;
+    renderHabits();
+  };
+});
+
+// Add habit modal
+document.getElementById('addHabitBtn').onclick = () => document.getElementById('habitModal').classList.add('active');
+document.getElementById('habitCancel').onclick = () => document.getElementById('habitModal').classList.remove('active');
+document.getElementById('habitModal').onclick = e => { if (e.target.id==='habitModal') document.getElementById('habitModal').classList.remove('active'); };
+
+document.querySelectorAll('#habitIconPicker span').forEach(s => {
+  s.onclick = () => {
+    document.querySelectorAll('#habitIconPicker span').forEach(x => x.style.opacity='0.4');
+    s.style.opacity = '1';
+    document.getElementById('hIcon').value = s.dataset.icon;
+  };
+});
+
+document.getElementById('habitSave').onclick = () => {
+  const name = document.getElementById('hName').value.trim();
+  if (!name) { toast('Nama habit harus diisi!','⚠️'); return; }
+  state.habits.push({
+    id: Date.now().toString(),
+    name, icon: document.getElementById('hIcon').value,
+    category: document.getElementById('hCategory').value,
+    target: parseInt(document.getElementById('hTarget').value)||7,
+  });
+  save('habits');
+  document.getElementById('habitModal').classList.remove('active');
+  document.getElementById('hName').value = '';
+  renderHabits(); toast('Habit ditambahkan!','✨');
+};
+
+function renderHabitWeekChart() {
+  const ctx = document.getElementById('habitWeekChart');
+  if (!ctx) return;
+  const labels = [], data = [];
+  for (let i=6; i>=0; i--) {
+    const d = new Date(); d.setDate(d.getDate()-i);
+    labels.push(DAYS[d.getDay()]);
+    const key = d.toISOString().split('T')[0];
+    data.push((state.habitLog[key]||[]).length);
+  }
+  if (habitWeekChartInst) habitWeekChartInst.destroy();
+  const isDark = state.theme === 'dark';
+  habitWeekChartInst = new Chart(ctx, {
+    type: 'bar',
+    data: { labels, datasets: [{ data, backgroundColor: '#6366f1', borderRadius: 6, borderSkipped: false }] },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { beginAtZero: true, ticks: { stepSize: 1, color: isDark ? '#a09c94' : '#9c9892' }, grid: { color: isDark?'#2e2c28':'#e8e4dd' } },
+        x: { ticks: { color: isDark?'#a09c94':'#9c9892' }, grid: { display: false } }
+      }
+    }
+  });
+}
+
+// ═══════════════════════════════
+//  BADGES
+// ═══════════════════════════════
+const BADGES = [
+  { id:'streak3', icon:'🔥', label:'3 Hari', desc:'Streak 3 hari' },
+  { id:'streak7', icon:'⚡', label:'1 Minggu', desc:'Streak 7 hari' },
+  { id:'streak30', icon:'🏆', label:'1 Bulan', desc:'Streak 30 hari' },
+  { id:'habit5', icon:'💎', label:'5 Habits', desc:'5 habit aktif' },
+  { id:'todo20', icon:'🎯', label:'20 Tugas', desc:'20 tugas selesai' },
+];
+function checkBadges() {
+  const earned = STORE.get('badges') || [];
+  const bestStreak = getBestStreak();
+  if (bestStreak >= 3 && !earned.includes('streak3')) { earned.push('streak3'); toast('Badge baru: 3 Hari Streak! 🔥','🏅'); }
+  if (bestStreak >= 7 && !earned.includes('streak7')) { earned.push('streak7'); toast('Badge baru: 1 Minggu Streak! ⚡','🏅'); }
+  if (bestStreak >= 30 && !earned.includes('streak30')) { earned.push('streak30'); }
+  if (state.habits.length >= 5 && !earned.includes('habit5')) { earned.push('habit5'); toast('Badge baru: 5 Habits! 💎','🏅'); }
+  STORE.set('badges', earned);
+}
+function renderBadges() {
+  const earned = STORE.get('badges') || [];
+  document.getElementById('badgesGrid').innerHTML = BADGES.map(b => `
+    <div class="badge-item">
+      <div class="badge ${earned.includes(b.id)?'earned':''}" title="${b.desc}">${b.icon}</div>
+      <span class="badge-label">${b.label}</span>
+    </div>
+  `).join('');
+}
+
+// ═══════════════════════════════
+//  TODOS
+// ═══════════════════════════════
+function renderTodos() {
+  const filter = state.todoFilter;
+  let todos = state.todos;
+  if (filter === 'high') todos = todos.filter(t => t.priority==='high');
+  else if (filter === 'medium') todos = todos.filter(t => t.priority==='medium');
+  else if (filter === 'low') todos = todos.filter(t => t.priority==='low');
+  else if (filter === 'done') todos = todos.filter(t => t.done);
+
+  const priority = todos.filter(t => t.type==='priority');
+  const other = todos.filter(t => t.type==='other');
+  const totalDone = state.todos.filter(t=>t.done).length;
+  const total = state.todos.length;
+  const pct = total ? Math.round((totalDone/total)*100) : 0;
+  document.getElementById('todoProgress').style.width = pct + '%';
+
+  document.getElementById('priorityList').innerHTML = priority.length ? priority.map(renderTodoItem).join('') :
+    '<div class="empty" style="padding:16px 0;"><p>Belum ada priority tasks</p></div>';
+  document.getElementById('otherList').innerHTML = other.length ? other.map(renderTodoItem).join('') :
+    '<div class="empty" style="padding:16px 0;"><p>Belum ada other tasks</p></div>';
+}
+
+function renderTodoItem(t) {
+  const isOverdue = t.deadline && !t.done && new Date(t.deadline) < new Date();
+  return `<div class="todo-item ${t.done?'completed':''} fade-in">
+    <div class="todo-check ${t.done?'done':''}" onclick="toggleTodo('${t.id}')">${t.done?'✓':''}</div>
+    <div class="todo-info">
+      <div class="todo-title">${t.name}</div>
+      <div class="todo-meta">
+        <span class="prio-badge prio-${t.priority}">${t.priority.toUpperCase()}</span>
+        ${t.deadline?`<span class="todo-deadline" style="${isOverdue?'color:var(--red)':''}">${isOverdue?'⚠️':'📅'} ${t.deadline}</span>`:''}
+      </div>
+    </div>
+    <button onclick="deleteTodo('${t.id}')" class="btn-icon" style="width:28px;height:28px;font-size:12px;">✕</button>
+  </div>`;
+}
+
+function toggleTodo(id) {
+  const t = state.todos.find(t => t.id === id);
+  if (t) { t.done = !t.done; save('todos'); renderTodos(); if(t.done) toast('Tugas selesai!','✅'); }
+}
+function deleteTodo(id) {
+  state.todos = state.todos.filter(t => t.id !== id);
+  save('todos'); renderTodos(); toast('Tugas dihapus','🗑️');
+}
+
+document.getElementById('todoFilter').querySelectorAll('.filter-tab').forEach(tab => {
+  tab.onclick = () => {
+    document.getElementById('todoFilter').querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    state.todoFilter = tab.dataset.prio;
+    renderTodos();
+  };
+});
+
+document.getElementById('addTodoBtn').onclick = () => {
+  const today = new Date().toISOString().split('T')[0];
+  document.getElementById('tDeadline').value = today;
+  document.getElementById('todoModal').classList.add('active');
+};
+document.getElementById('todoCancel').onclick = () => document.getElementById('todoModal').classList.remove('active');
+document.getElementById('todoModal').onclick = e => { if (e.target.id==='todoModal') document.getElementById('todoModal').classList.remove('active'); };
+document.getElementById('todoSave').onclick = () => {
+  const name = document.getElementById('tName').value.trim();
+  if (!name) { toast('Nama tugas harus diisi!','⚠️'); return; }
+  state.todos.unshift({
+    id: Date.now().toString(), name,
+    priority: document.getElementById('tPriority').value,
+    deadline: document.getElementById('tDeadline').value,
+    type: document.getElementById('tType').value,
+    done: false,
+  });
+  save('todos');
+  document.getElementById('todoModal').classList.remove('active');
+  document.getElementById('tName').value = '';
+  renderTodos(); toast('Tugas ditambahkan!','✨');
+};
+
+// ═══════════════════════════════
+//  DASHBOARD
+// ═══════════════════════════════
+let dashHabitChartInst = null, dashTodoChartInst = null;
+function renderDashboard() {
+  const isDark = state.theme === 'dark';
+  const totalHabits = state.habits.length;
+  const todayDone = (state.habitLog[getTodayKey()]||[]).length;
+  const totalTodos = state.todos.length;
+  const doneTodos = state.todos.filter(t=>t.done).length;
+  const bestStreak = getBestStreak();
+
+  document.getElementById('statsGrid').innerHTML = `
+    <div class="stat-card"><div class="stat-num">${todayDone}</div><div class="stat-label">Habit Hari Ini</div></div>
+    <div class="stat-card"><div class="stat-num" style="color:var(--orange)">${bestStreak}</div><div class="stat-label">Best Streak 🔥</div></div>
+    <div class="stat-card"><div class="stat-num" style="color:var(--green)">${doneTodos}</div><div class="stat-label">Tugas Selesai</div></div>
+    <div class="stat-card"><div class="stat-num" style="color:var(--purple)">${totalHabits}</div><div class="stat-label">Total Habit</div></div>
+  `;
+
+  // Habit 7-day chart
+  const labels7 = [], data7 = [];
+  for (let i=6; i>=0; i--) {
+    const d = new Date(); d.setDate(d.getDate()-i);
+    labels7.push(DAYS[d.getDay()]);
+    data7.push((state.habitLog[d.toISOString().split('T')[0]]||[]).length);
+  }
+  if (dashHabitChartInst) dashHabitChartInst.destroy();
+  const h = document.getElementById('dashHabitChart');
+  if (h) dashHabitChartInst = new Chart(h, {
+    type: 'line',
+    data: { labels: labels7, datasets: [{ data: data7, borderColor: '#6366f1', backgroundColor: 'rgba(99,102,241,0.1)', fill: true, tension: 0.4, pointBackgroundColor: '#6366f1', pointRadius: 4 }] },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { beginAtZero: true, ticks: { stepSize: 1, color: isDark?'#a09c94':'#9c9892' }, grid: { color: isDark?'#2e2c28':'#e8e4dd' } },
+        x: { ticks: { color: isDark?'#a09c94':'#9c9892' }, grid: { display: false } }
+      }
+    }
+  });
+
+  // Heatmap (26 weeks)
+  const hm = document.getElementById('heatmapGrid');
+  const cells = [];
+  for (let i=181; i>=0; i--) {
+    const d = new Date(); d.setDate(d.getDate()-i);
+    const key = d.toISOString().split('T')[0];
+    const count = (state.habitLog[key]||[]).length;
+    const cls = count===0?'':count<=1?'hm-1':count<=2?'hm-2':count<=3?'hm-3':'hm-4';
+    cells.push(`<div class="hm-cell ${cls}" title="${key}: ${count} habits"></div>`);
+  }
+  hm.innerHTML = cells.join('');
+
+  // Donut chart for todos
+  if (dashTodoChartInst) dashTodoChartInst.destroy();
+  const td = document.getElementById('dashTodoChart');
+  if (td && totalTodos > 0) {
+    dashTodoChartInst = new Chart(td, {
+      type: 'doughnut',
+      data: {
+        labels: ['Selesai','Belum'],
+        datasets: [{ data: [doneTodos, totalTodos-doneTodos], backgroundColor: ['#10b981','#e8e4dd'], borderWidth: 0 }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { position: 'right', labels: { color: isDark?'#a09c94':'#6b6760', font: { size: 12 } } } },
+        cutout: '65%'
+      }
+    });
+  }
+}
+
+// ═══════════════════════════════
+//  SAMPLE DATA (first run)
+// ═══════════════════════════════
+function initSampleData() {
+  if (state.habits.length > 0) return;
+  state.habits = [
+    { id:'h1', name:'Olahraga Pagi', icon:'🏃', category:'fisik', target:5 },
+    { id:'h2', name:'Meditasi', icon:'🧘', category:'mental', target:7 },
+    { id:'h3', name:'Baca Buku', icon:'📚', category:'produktif', target:7 },
+    { id:'h4', name:'Minum Air 8 Gelas', icon:'💧', category:'fisik', target:7 },
+  ];
+  state.todos = [
+    { id:'t1', name:'Buat laporan mingguan', priority:'high', deadline:new Date().toISOString().split('T')[0], type:'priority', done:false },
+    { id:'t2', name:'Review kode project', priority:'medium', deadline:'', type:'priority', done:false },
+    { id:'t3', name:'Beli bahan makanan', priority:'low', deadline:'', type:'other', done:true },
+  ];
+  // Sample habit log
+  for (let i=0; i<30; i++) {
+    const d = new Date(); d.setDate(d.getDate()-i);
+    const key = d.toISOString().split('T')[0];
+    const n = Math.floor(Math.random()*5);
+    state.habitLog[key] = state.habits.slice(0,n).map(h=>h.id);
+  }
+  save('habits'); save('todos'); save('habitLog');
+}
+
+// ═══════════════════════════════
+//  INIT
+// ═══════════════════════════════
+initSampleData();
+renderCalendar();
+renderHabits();
+renderTodos();
+checkBadges();
+</script>
+</body>
+</html>
